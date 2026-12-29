@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Harian Ruri</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 20px 16px;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 420px;
+    }
+    h1 {
+      font-size: 22px;
+      margin: 0 0 4px 0;
+    }
+    .tanggal {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 16px;
+    }
+    .progress-box {
+      background: #1e293b;
+      padding: 14px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+    }
+    .progress-text {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 8px;
+      color: #cbd5e1;
+    }
+    .bar-bg {
+      background: #334155;
+      height: 10px;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      background: #22c55e;
+      height: 100%;
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+    button.tambah {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 0 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    li {
+      background: #1e293b;
+      padding: 14px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border: 1px solid #334155;
+    }
+    .task-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      cursor: pointer;
+    }
+    .check {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid #64748b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 14px;
+      color: #fff;
+    }
+    li.done .check {
+      background: #22c55e;
+      border-color: #22c55e;
+    }
+    li.done .text {
+      text-decoration: line-through;
+      color: #64748b;
+    }
+    .hapus {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 16px;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+    .reset-btn {
+      width: 100%;
+      margin-top: 20px;
+      padding: 12px;
+      background: #1e293b;
+      color: #94a3b8;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Task Harian</h1>
+    <div class="tanggal" id="tanggal"></div>
+
+    <div class="progress-box">
+      <div class="progress-text">
+        <span>Progres Hari Ini</span>
+        <span id="persen">0%</span>
+      </div>
+      <div class="bar-bg">
+        <div class="bar-fill" id="bar"></div>
+      </div>
+    </div>
+
+    <div class="input-row">
+      <input type="text" id="inputTask" placeholder="Tambah tugas baru (mis: Push up 50x)">
+      <button class="tambah" onclick="tambahTask()">Tambah</button>
+    </div>
+
+    <ul id="listTask"></ul>
+
+    <button class="reset-btn" onclick="resetCentang()">Reset Semua Centang (Besok)</button>
+  </div>
+
+  <script>
+    const defaultTasks = [
+      { text: "Push up 50x", done: false },
+      { text: "Plank 1 menit", done: false },
+      { text: "Bicep curl (resistance band) 60x", done: false },
+      { text: "Belajar bahasa Inggris 15 menit", done: false }
+    ];
+
+    let tasks = JSON.parse(localStorage.getItem("ruri_tasks")) || defaultTasks;
+
+    const opsiTgl = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+    document.getElementById("tanggal").textContent = new Date().toLocaleDateString("id-ID", opsiTgl);
+
+    function simpanDanTampil() {
+      localStorage.setItem("ruri_tasks", JSON.stringify(tasks));
+      const ul = document.getElementById("listTask");
+      ul.innerHTML = "";
+
+      tasks.forEach((task, i) => {
+        const li = document.createElement("li");
+        if (task.done) li.classList.add("done");
+
+        li.innerHTML = `
+          <div class="task-left" onclick="toggleTask(${i})">
+            <div class="check">${task.done ? "✓" : ""}</div>
+            <span class="text">${task.text}</span>
+          </div>
+          <button class="hapus" onclick="hapusTask(${i})">✕</button>
+        `;
+        ul.appendChild(li);
+      });
+
+      const selesai = tasks.filter(t => t.done).length;
+      const persen = tasks.length === 0 ? 0 : Math.round((selesai / tasks.length) * 100);
+      document.getElementById("persen").textContent = `${selesai}/${tasks.length} (${persen}%)`;
+      document.getElementById("bar").style.width = persen + "%";
+    }
+
+    function toggleTask(i) {
+      tasks[i].done = !tasks[i].done;
+      simpanDanTampil();
+    }
+
+    function tambahTask() {
+      const input = document.getElementById("inputTask");
+      const teks = input.value.trim();
+      if (!teks) return;
+      tasks.push({ text: teks, done: false });
+      input.value = "";
+      simpanDanTampil()
+    }
+
+    function hapusTask(i) {
+      tasks.splice(i, 1);
+      simpanDanTampil();
+    }
+
+    function resetCentang() {
+      tasks = tasks.map(t => ({ ...t, done: false }));
+      simpanDanTampil();
+    }
+
+    simpanDanTampil();
+  </script>
+</body>
+</html>
